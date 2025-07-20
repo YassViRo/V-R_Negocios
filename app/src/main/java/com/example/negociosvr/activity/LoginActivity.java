@@ -5,10 +5,20 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.*;
 import androidx.appcompat.app.AppCompatActivity;
+
+import com.example.negociosvr.activity.MainActivity;
 import com.example.negociosvr.R;
+import com.example.negociosvr.api.ApiClient;
+import com.example.negociosvr.api.ApiService;
+import com.example.negociosvr.model.LoginRequest;
+import com.example.negociosvr.response.LoginResponse;
 
 import java.util.Calendar;
 import java.util.TimeZone;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class LoginActivity extends AppCompatActivity {
 
@@ -67,7 +77,32 @@ public class LoginActivity extends AppCompatActivity {
             return;
         }
 
-        // Aquí se implementará Retrofit para hacer la solicitud POST
-        Toast.makeText(this, "Enviando datos: " + username, Toast.LENGTH_SHORT).show();
+        LoginRequest loginRequest = new LoginRequest(username, password);
+
+        ApiService api = ApiClient.getApiService();
+        Call<LoginResponse> call = api.login(loginRequest);
+
+        call.enqueue(new Callback<LoginResponse>() {
+            @Override
+            public void onResponse(Call<LoginResponse> call, Response<LoginResponse> response) {
+                if (response.isSuccessful()) {
+                    LoginResponse loginResponse = response.body();
+                    Toast.makeText(LoginActivity.this, "Login: " + loginResponse.getMsg(), Toast.LENGTH_SHORT).show();
+
+                    // Ir a la siguiente pantalla
+                    Intent intent = new Intent(LoginActivity.this, MainActivity.class);
+                    startActivity(intent);
+                    finish();
+                } else {
+                    Toast.makeText(LoginActivity.this, "Credenciales incorrectas", Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<LoginResponse> call, Throwable t) {
+                Toast.makeText(LoginActivity.this, "Error de conexión: " + t.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        });
+
     }
 }
